@@ -1,0 +1,1 @@
+"""Stub account GraphQL module."""

@@ -1,0 +1,8 @@
+"""WSGI config for AI Search POC."""
+
+import os
+from django.core.wsgi import get_wsgi_application
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "saleor.settings")
+
+application = get_wsgi_application()

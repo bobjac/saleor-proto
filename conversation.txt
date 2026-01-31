@@ -1,0 +1,77 @@
+
+Provided step-by-step instructions for local setup
+Here's how to run the POC end-to-end locally:
+
+Step 1: Start Infrastructure (Docker)
+
+cd /Users/bobjacobs/work/src/github.com/bobjac/saleor-proto# Start PostgreSQL with pgvector and Redisdocker-compose up -d db redis
+Step 2: Configure Environment
+
+# Copy the example env filecp .env.example .env
+Edit .env and add your AI credentials:
+
+For Azure OpenAI:
+
+
+AI_SEARCH_PROVIDER=azure_openaiAZURE_OPENAI_ENDPOINT=https://your-instance.openai.azure.com/AZURE_OPENAI_API_KEY=your-key-here
+OR for OpenAI:
+
+
+AI_SEARCH_PROVIDER=openaiOPENAI_API_KEY=sk-your-key-here
+Step 3: Setup Python Environment
+
+# Create virtual environmentpython3 -m venv venvsource venv/bin/activate# Install dependenciespip install -r requirements.txt
+Step 4: Initialize Database
+
+# Load environment variablesexport $(cat .env | xargs)# Run migrationspython manage.py migrate# Seed sample data (creates products, categories, users)python scripts/seed_data.py
+Step 5: Start the Services
+Terminal 1 - Django API:
+
+
+source venv/bin/activateexport $(cat .env | xargs)python manage.py runserver
+Terminal 2 - Celery Worker (for background embedding generation):
+
+
+source venv/bin/activateexport $(cat .env | xargs)celery -A saleor.celeryconf worker -Q ai-search -l info
+Step 6: Test It!
+Open http://localhost:8000/graphql/ in your browser and try:
+
+List products:
+
+
+query {  products(channel: "default-channel", first: 10) {    edges {      node {        id        name        description      }    }  }}
+AI Search:
+
+
+query {  aiSearch(    query: "comfortable running shoes"    channel: "default-channel"    first: 5  ) {    edges {      node {        product {          name          description        }        relevanceScore      }    }    parsedIntent {      keywords      confidence    }    usedFallback  }}
+Alternative: Run Everything with Docker Compose
+
+If you prefer not to manage Python locally:
+
+
+# Add your API keys to .env firstcp .env.example .env# Edit .env with your credentials# Start all servicesdocker-compose up -d# Run migrationsdocker-compose exec api python manage.py migrate# Seed datadocker-compose exec api python scripts/seed_data.py# View logsdocker-compose logs -f api celery# Open GraphQLopen http://localhost:8000/graphql/
+Restore Checkpoint
+Create an instructions document locally on how to run this locally. Create a seperate document on how to deploy to azure and run it there. Put both documents in the /docs directory.
+
+Created documentation files
+I've created two documentation files:
+
+LOCAL-SETUP.md - Complete guide for running locally, including:
+
+Docker Compose setup (easiest method)
+Local Python development setup
+Sample GraphQL queries to test
+How to generate embeddings
+Troubleshooting common issues
+Running tests
+AZURE-DEPLOYMENT.md - Complete Azure deployment guide, including:
+
+Architecture diagram
+Step-by-step Bicep infrastructure deployment
+Building and pushing container images
+Database initialization
+Monitoring and logging setup
+Scaling configuration
+Production checklist
+Cost estimation
+Cleanup instructions

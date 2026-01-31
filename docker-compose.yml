@@ -1,0 +1,102 @@
+version: "3.8"
+
+services:
+  # PostgreSQL with pgvector extension
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: saleor
+      POSTGRES_PASSWORD: saleor
+      POSTGRES_DB: saleor_ai_search
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saleor -d saleor_ai_search"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Redis for Celery task queue and caching
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Django API server
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python manage.py runserver 0.0.0.0:8000
+    environment:
+      - DEBUG=True
+      - DATABASE_URL=postgresql://saleor:saleor@db:5432/saleor_ai_search
+      - REDIS_URL=redis://redis:6379/0
+      - AI_SEARCH_PROVIDER=${AI_SEARCH_PROVIDER:-azure_openai}
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT:-}
+      - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - AI_SEARCH_EMBEDDING_MODEL=${AI_SEARCH_EMBEDDING_MODEL:-text-embedding-3-large}
+      - AI_SEARCH_CHAT_MODEL=${AI_SEARCH_CHAT_MODEL:-gpt-4o}
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Celery worker for background tasks
+  celery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: celery -A saleor.celeryconf worker -Q ai-search -l info --concurrency=2
+    environment:
+      - DATABASE_URL=postgresql://saleor:saleor@db:5432/saleor_ai_search
+      - REDIS_URL=redis://redis:6379/0
+      - AI_SEARCH_PROVIDER=${AI_SEARCH_PROVIDER:-azure_openai}
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT:-}
+      - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - AI_SEARCH_EMBEDDING_MODEL=${AI_SEARCH_EMBEDDING_MODEL:-text-embedding-3-large}
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Celery beat for scheduled tasks
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: celery -A saleor.celeryconf beat -l info
+    environment:
+      - DATABASE_URL=postgresql://saleor:saleor@db:5432/saleor_ai_search
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
