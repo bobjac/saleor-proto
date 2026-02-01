@@ -48,6 +48,14 @@ class PriceConstraint(graphene.ObjectType):
 class ParsedSearchIntent(graphene.ObjectType):
     """Parsed intent from a natural language search query."""
 
+    keywords = graphene.List(
+        graphene.NonNull(graphene.String),
+        required=True,
+        description="Keywords extracted from the query.",
+    )
+    intent = graphene.String(
+        description="Detected search intent (e.g., 'product_search', 'category_browse').",
+    )
     inferred_category = graphene.String(
         description="Product category inferred from the query."
     )

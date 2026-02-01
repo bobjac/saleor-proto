@@ -39,6 +39,7 @@ services:
       dockerfile: Dockerfile
     command: python manage.py runserver 0.0.0.0:8000
     environment:
+      - DJANGO_SETTINGS_MODULE=saleor.settings
       - DEBUG=True
       - DATABASE_URL=postgresql://saleor:saleor@db:5432/saleor_ai_search
       - REDIS_URL=redis://redis:6379/0
@@ -71,6 +72,7 @@ services:
       dockerfile: Dockerfile
     command: celery -A saleor.celeryconf worker -Q ai-search -l info --concurrency=2
     environment:
+      - DJANGO_SETTINGS_MODULE=saleor.settings
       - DATABASE_URL=postgresql://saleor:saleor@db:5432/saleor_ai_search
       - REDIS_URL=redis://redis:6379/0
       - AI_SEARCH_PROVIDER=${AI_SEARCH_PROVIDER:-azure_openai}
