@@ -1,8 +1,8 @@
-"""
+/*
 AI-Powered Search & Recommendations - Main Infrastructure
 =========================================================
 Deployment: az deployment sub create -l eastus -f main.bicep -p parameters.json
-"""
+*/
 
 targetScope = 'subscription'
 

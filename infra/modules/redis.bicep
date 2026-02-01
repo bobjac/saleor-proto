@@ -1,8 +1,8 @@
-"""
+/*
 Redis Cache Module - For Caching and Sessions
 ==============================================
 Deploys Azure Cache for Redis for search result caching.
-"""
+*/
 
 @description('Redis cache name')
 param name string

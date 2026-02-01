@@ -1,8 +1,8 @@
-"""
+/*
 Azure OpenAI Module - Embeddings & Intent Parsing
 =================================================
 Deploys Azure OpenAI with text-embedding-3-large and GPT-4o models.
-"""
+*/
 
 @description('Azure OpenAI account name')
 param name string

@@ -1,8 +1,8 @@
-"""
+/*
 Key Vault Module - Secret Management
 ====================================
 Deploys Azure Key Vault for storing secrets (API keys, connection strings).
-"""
+*/
 
 @description('Key Vault name')
 param name string

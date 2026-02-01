@@ -1,8 +1,8 @@
-"""
+/*
 Container Apps Module - Application Hosting
 ===========================================
 Deploys Azure Container Apps for Saleor API and Celery workers.
-"""
+*/
 
 @description('Container Apps Environment name')
 param name string

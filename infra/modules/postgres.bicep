@@ -1,8 +1,8 @@
-"""
+/*
 PostgreSQL Flexible Server Module - With pgvector Extension
 ===========================================================
 Deploys PostgreSQL with pgvector for vector similarity search.
-"""
+*/
 
 @description('PostgreSQL server name')
 param name string
