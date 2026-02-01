@@ -11,7 +11,7 @@ class ProductRegenerateEmbeddingResult(graphene.ObjectType):
     """Result of regenerating product embedding."""
 
     product = graphene.Field(
-        "saleor.graphql.product.types.Product",
+        "saleor.graphql.product.types.ProductType",
         description="The product.",
     )
     job_id = graphene.String(

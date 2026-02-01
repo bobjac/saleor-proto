@@ -74,7 +74,7 @@ class AISearchResult(graphene.ObjectType):
         interfaces = (relay.Node,)
 
     product = graphene.Field(
-        "saleor.graphql.product.types.Product",
+        "saleor.graphql.product.types.ProductType",
         required=True,
         description="The matched product.",
     )
@@ -146,6 +146,10 @@ class AISearchResultConnection(graphene.ObjectType):
         required=True,
         description="Whether fallback to traditional search was triggered.",
     )
+    used_fallback = graphene.Boolean(
+        required=True,
+        description="Alias for fallback_used for backward compatibility.",
+    )
     suggested_refinements = graphene.List(
         graphene.NonNull(graphene.String),
         required=True,
@@ -158,6 +162,11 @@ class AISearchResultConnection(graphene.ObjectType):
     response_time_ms = graphene.Int(
         description="Search response time in milliseconds.",
     )
+
+    @staticmethod
+    def resolve_used_fallback(root, info):
+        """Resolve usedFallback as alias for fallbackUsed."""
+        return getattr(root, 'fallback_used', False)
 
 
 class AISearchSuggestion(graphene.ObjectType):

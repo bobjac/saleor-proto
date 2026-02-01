@@ -54,9 +54,11 @@ class AzureOpenAISearchPlugin(AISearchPlugin):
     """Azure OpenAI implementation for AI Search.
 
     Uses Azure OpenAI Service for:
-    - Embedding generation via text-embedding-ada-002
+    - Embedding generation via text-embedding-3-large
     - Intent parsing via GPT-4
     - Explanation generation via GPT-4
+
+    Supports both API key and Azure AD (DefaultAzureCredential) authentication.
     """
 
     PLUGIN_ID = "ai_search.azure_openai"
@@ -71,6 +73,24 @@ class AzureOpenAISearchPlugin(AISearchPlugin):
         """
         super().__init__(config)
         self._client = None
+        self._token_provider = None
+
+    def _get_token_provider(self):
+        """Get Azure AD token provider for authentication."""
+        if self._token_provider is None:
+            try:
+                from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+
+                credential = DefaultAzureCredential()
+                self._token_provider = get_bearer_token_provider(
+                    credential, "https://cognitiveservices.azure.com/.default"
+                )
+            except ImportError:
+                raise AISearchError(
+                    "azure-identity package not installed. Run: pip install azure-identity",
+                    code="missing_dependency",
+                )
+        return self._token_provider
 
     @property
     def client(self):
@@ -79,13 +99,26 @@ class AzureOpenAISearchPlugin(AISearchPlugin):
             try:
                 from openai import AzureOpenAI
 
-                self._client = AzureOpenAI(
-                    api_key=self.config.api_key,
-                    api_version=self.config.api_version or "2024-02-01",
-                    azure_endpoint=self.config.endpoint,
-                    timeout=self.config.timeout_seconds,
-                    max_retries=self.config.max_retries,
-                )
+                if self.config.use_azure_ad:
+                    # Use Azure AD authentication (DefaultAzureCredential)
+                    self._client = AzureOpenAI(
+                        azure_ad_token_provider=self._get_token_provider(),
+                        api_version=self.config.api_version or "2024-02-01",
+                        azure_endpoint=self.config.endpoint,
+                        timeout=self.config.timeout_seconds,
+                        max_retries=self.config.max_retries,
+                    )
+                    logger.info("Azure OpenAI client initialized with Azure AD authentication")
+                else:
+                    # Use API key authentication
+                    self._client = AzureOpenAI(
+                        api_key=self.config.api_key,
+                        api_version=self.config.api_version or "2024-02-01",
+                        azure_endpoint=self.config.endpoint,
+                        timeout=self.config.timeout_seconds,
+                        max_retries=self.config.max_retries,
+                    )
+                    logger.info("Azure OpenAI client initialized with API key authentication")
             except ImportError:
                 raise AISearchError(
                     "openai package not installed. Run: pip install openai",
@@ -261,8 +294,12 @@ class AzureOpenAISearchPlugin(AISearchPlugin):
             )
 
     def is_available(self) -> bool:
-        """Check if Azure OpenAI is properly configured."""
-        return bool(
-            self.config.api_key
-            and self.config.endpoint
-        )
+        """Check if Azure OpenAI is properly configured.
+
+        Returns True if:
+        - Using Azure AD auth: endpoint is configured
+        - Using API key auth: both api_key and endpoint are configured
+        """
+        if self.config.use_azure_ad:
+            return bool(self.config.endpoint)
+        return bool(self.config.api_key and self.config.endpoint)

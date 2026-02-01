@@ -70,7 +70,36 @@ class Query(AISearchQueries, graphene.ObjectType):
     @staticmethod
     def resolve_products(root, info, channel, first=20):
         """Resolve products list."""
-        return Product.objects.all()[:first]
+        products = list(Product.objects.all()[:first])
+        total_count = Product.objects.count()
+        
+        # Create Edge objects
+        edges = [
+            type('ProductEdge', (), {
+                'node': product,
+                'cursor': str(i),
+            })()
+            for i, product in enumerate(products)
+        ]
+        
+        # Create PageInfo
+        page_info = type('PageInfo', (), {
+            'has_next_page': total_count > first,
+            'has_previous_page': False,
+            'start_cursor': edges[0].cursor if edges else None,
+            'end_cursor': edges[-1].cursor if edges else None,
+        })()
+        
+        # Create Connection object with length for total_count resolver
+        connection = type('ProductCountableConnection', (), {
+            'edges': edges,
+            'page_info': page_info,
+            'total_count': total_count,
+            'length': total_count,  # Used by CountableConnection.resolve_total_count
+            'iterable': products,
+        })()
+        
+        return connection
 
     @staticmethod
     def resolve_me(root, info):

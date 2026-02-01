@@ -94,10 +94,40 @@ class DockerCompose:
     
     def __init__(self, project_root: str):
         self.project_root = project_root
+        self._compose_cmd = self._detect_compose_command()
+    
+    def _detect_compose_command(self) -> List[str]:
+        """Detect whether to use 'docker compose' or 'docker-compose'."""
+        # Try 'docker compose' first (modern Docker)
+        try:
+            result = subprocess.run(
+                ["docker", "compose", "version"],
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode == 0:
+                return ["docker", "compose"]
+        except FileNotFoundError:
+            pass
+        
+        # Fall back to 'docker-compose' (legacy)
+        try:
+            result = subprocess.run(
+                ["docker-compose", "version"],
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode == 0:
+                return ["docker-compose"]
+        except FileNotFoundError:
+            pass
+        
+        # Default to modern syntax, will fail with helpful error if Docker not installed
+        return ["docker", "compose"]
     
     def run(self, *args) -> subprocess.CompletedProcess:
         """Run docker-compose command."""
-        cmd = ["docker-compose"] + list(args)
+        cmd = self._compose_cmd + list(args)
         return subprocess.run(
             cmd,
             cwd=self.project_root,

@@ -18,7 +18,7 @@ class UserSearchPreference(graphene.ObjectType):
         description="Whether personalization is enabled.",
     )
     preferred_categories = graphene.List(
-        "saleor.graphql.product.types.Category",
+        "saleor.graphql.product.types.CategoryType",
         required=True,
         description="User's preferred categories.",
     )

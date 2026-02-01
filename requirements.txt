@@ -13,6 +13,7 @@ pgvector>=0.2,<1.0
 # AI/ML
 openai>=1.12,<2.0
 tiktoken>=0.5,<1.0
+azure-identity>=1.15,<2.0
 
 # Async support
 asgiref>=3.7,<4.0

@@ -8,7 +8,7 @@ class FrequentlyBoughtTogetherEdge(graphene.ObjectType):
     """Edge for frequently bought together connection."""
 
     node = graphene.Field(
-        "saleor.graphql.product.types.Product",
+        "saleor.graphql.product.types.ProductType",
         required=True,
         description="The recommended product.",
     )
@@ -42,7 +42,7 @@ class Recommendation(graphene.ObjectType):
     """A personalized product recommendation."""
 
     product = graphene.Field(
-        "saleor.graphql.product.types.Product",
+        "saleor.graphql.product.types.ProductType",
         required=True,
         description="The recommended product.",
     )
@@ -60,7 +60,7 @@ class SimilarProductEdge(graphene.ObjectType):
     """Edge for similar products connection."""
 
     node = graphene.Field(
-        "saleor.graphql.product.types.Product",
+        "saleor.graphql.product.types.ProductType",
         required=True,
         description="The similar product.",
     )

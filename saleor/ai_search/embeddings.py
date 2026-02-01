@@ -324,16 +324,32 @@ def _get_default_plugin() -> AISearchPlugin:
     # Check for Azure OpenAI configuration first
     azure_endpoint = os.environ.get("AZURE_OPENAI_ENDPOINT")
     azure_key = os.environ.get("AZURE_OPENAI_API_KEY")
+    use_azure_ad = os.environ.get("AZURE_OPENAI_USE_AD", "").lower() in ("1", "true", "yes")
 
+    # Azure OpenAI with Azure AD authentication (no API key needed)
+    if azure_endpoint and use_azure_ad:
+        config = AISearchPluginConfig(
+            endpoint=azure_endpoint,
+            api_version=os.environ.get("AZURE_OPENAI_API_VERSION", "2024-02-01"),
+            embedding_model=os.environ.get(
+                "AZURE_OPENAI_DEPLOYMENT_EMBEDDING", "text-embedding-3-large"
+            ),
+            chat_model=os.environ.get("AZURE_OPENAI_DEPLOYMENT_CHAT", "gpt-4o"),
+            use_azure_ad=True,
+        )
+        return AzureOpenAISearchPlugin(config)
+
+    # Azure OpenAI with API key authentication
     if azure_endpoint and azure_key:
         config = AISearchPluginConfig(
             api_key=azure_key,
             endpoint=azure_endpoint,
             api_version=os.environ.get("AZURE_OPENAI_API_VERSION", "2024-02-01"),
             embedding_model=os.environ.get(
-                "AZURE_OPENAI_DEPLOYMENT_EMBEDDING", "text-embedding-ada-002"
+                "AZURE_OPENAI_DEPLOYMENT_EMBEDDING", "text-embedding-3-large"
             ),
-            chat_model=os.environ.get("AZURE_OPENAI_DEPLOYMENT_CHAT", "gpt-4"),
+            chat_model=os.environ.get("AZURE_OPENAI_DEPLOYMENT_CHAT", "gpt-4o"),
+            use_azure_ad=False,
         )
         return AzureOpenAISearchPlugin(config)
 
@@ -343,14 +359,15 @@ def _get_default_plugin() -> AISearchPlugin:
         config = AISearchPluginConfig(
             api_key=openai_key,
             embedding_model=os.environ.get(
-                "OPENAI_EMBEDDING_MODEL", "text-embedding-ada-002"
+                "OPENAI_EMBEDDING_MODEL", "text-embedding-3-large"
             ),
-            chat_model=os.environ.get("OPENAI_CHAT_MODEL", "gpt-4"),
+            chat_model=os.environ.get("OPENAI_CHAT_MODEL", "gpt-4o"),
         )
         return OpenAISearchPlugin(config)
 
     # No AI provider configured - raise error
     raise AISearchError(
-        "No AI provider configured. Set AZURE_OPENAI_* or OPENAI_API_KEY environment variables.",
+        "No AI provider configured. Set AZURE_OPENAI_ENDPOINT with AZURE_OPENAI_USE_AD=true, "
+        "or AZURE_OPENAI_ENDPOINT with AZURE_OPENAI_API_KEY, or OPENAI_API_KEY.",
         code="invalid_configuration",
     )

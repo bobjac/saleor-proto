@@ -22,6 +22,7 @@ class AISearchPluginConfig:
     api_key: str = ""
     endpoint: str = ""
     api_version: str = ""
+    use_azure_ad: bool = False  # Use Azure AD (DefaultAzureCredential) instead of API key
 
     # Model settings
     embedding_model: str = "text-embedding-ada-002"

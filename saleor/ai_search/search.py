@@ -301,12 +301,17 @@ class AISearchService:
             channel_listings__is_published=True,
         )
 
-        # Apply full-text search
-        search_query = SearchQuery(query, search_type="websearch", config="simple")
-        qs = qs.filter(search_vector=search_query)
-        qs = qs.annotate(
-            search_rank=SearchRank(F("search_vector"), search_query)
-        ).order_by("-search_rank")
+        # Simple keyword search using icontains instead of full-text search
+        # This avoids the need for PostgreSQL full-text search extensions
+        keywords = query.lower().split()
+        if keywords:
+            from django.db.models import Q
+            q_objects = Q()
+            for keyword in keywords:
+                q_objects |= Q(name__icontains=keyword)
+                q_objects |= Q(description__icontains=keyword)
+                q_objects |= Q(search_document__icontains=keyword)
+            qs = qs.filter(q_objects)
 
         # Get results
         products = list(qs.select_related("category")[:limit])
@@ -314,7 +319,7 @@ class AISearchService:
         results = [
             AISearchResult(
                 product=product,
-                relevance_score=float(getattr(product, "search_rank", 0.5)),
+                relevance_score=0.5,  # Default score for simple keyword search
             )
             for product in products
         ]
@@ -545,7 +550,7 @@ def _fallback_only_search(
 ) -> AISearchResponse:
     """Perform fallback search when AI is unavailable."""
     from saleor.product.models import Product
-    from django.contrib.postgres.search import SearchQuery, SearchRank
+    from django.db.models import Q
 
     db_conn = getattr(settings, "DATABASE_CONNECTION_REPLICA_NAME", "default")
 
@@ -554,18 +559,23 @@ def _fallback_only_search(
         channel_listings__is_published=True,
     )
 
-    search_query = SearchQuery(query, search_type="websearch", config="simple")
-    qs = qs.filter(search_vector=search_query)
-    qs = qs.annotate(
-        search_rank=SearchRank(F("search_vector"), search_query)
-    ).order_by("-search_rank")
+    # Simple keyword search using icontains instead of full-text search
+    # This avoids the need for PostgreSQL full-text search extensions
+    keywords = query.lower().split()
+    if keywords:
+        q_objects = Q()
+        for keyword in keywords:
+            q_objects |= Q(name__icontains=keyword)
+            q_objects |= Q(description__icontains=keyword)
+            q_objects |= Q(search_document__icontains=keyword)
+        qs = qs.filter(q_objects)
 
     products = list(qs.select_related("category")[:limit])
 
     results = [
         AISearchResult(
             product=product,
-            relevance_score=float(getattr(product, "search_rank", 0.5)),
+            relevance_score=0.5,  # Default score for simple keyword search
         )
         for product in products
     ]
